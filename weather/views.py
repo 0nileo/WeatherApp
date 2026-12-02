@@ -12,4 +12,14 @@ def weather_view(request):
     return JsonResponse(city_weather)
 
 def home_view(request):
-    return render(request, 'weather/home.html')
+    city = request.GET.get("city","").strip()
+    if not city:
+        return render(request, 'weather/home.html' )
+    city_weather = get_city_weather(city)
+
+    if not city_weather:
+        context = {"error": "Could not retrieve weather information for the city requested"}
+        return render(request,'weather/home.html', context, status=503)
+    
+    context = {"weather": city_weather}
+    return render(request, 'weather/home.html',context)

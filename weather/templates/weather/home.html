@@ -1,1 +1,65 @@
-<h1>Weather App</h1>
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherApp</title>
+    <link rel="stylesheet" href="{% static 'weather/css/style.css' %}">
+</head>
+
+<body>
+    <main class="container">
+
+        <header>
+            <span class="eyebrow">WEATHER / 01</span>
+            <h1>WeatherApp</h1>
+            <p>Find the current weather anywhere.</p>
+        </header>
+
+        <form method="GET" action="{% url 'home' %}">
+            <input
+                type="text"
+                name="city"
+                aria-label="City name"
+                placeholder="Enter a city..."
+                value="{{ request.GET.city|default:'' }}"
+                required
+            >
+            <button type="submit">Search</button>
+        </form>
+
+        {% if error %}
+            <div class="error-card" role="alert">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        {% if weather %}
+            <section class="weather-card">
+                <h2>{{ weather.city }}</h2>
+                <p class="country">{{ weather.country }}</p>
+
+                <div class="temperature-label">
+                    Current temperature
+                </div>
+
+                <div class="temperature">
+                    {{ weather.temperature }}°<span>C</span>
+                </div>
+
+                <p class="feels-like">
+                    Feels like {{ weather.feels_like }}°C
+                </p>
+            </section>
+        {% endif %}
+
+        <footer>
+            Weather data by
+            <a href="https://open-meteo.com/">Open-Meteo</a>
+        </footer>
+
+    </main>
+</body>
+</html>
