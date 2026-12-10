@@ -1,65 +1,240 @@
 
 {% load static %}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>WeatherApp</title>
-    <link rel="stylesheet" href="{% static 'weather/css/style.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'weather/css/style.css' %}">
 </head>
 
 <body>
+
     <main class="container">
 
-        <header>
-            <span class="eyebrow">WEATHER / 01</span>
+        <header class="app-header">
             <h1>WeatherApp</h1>
-            <p>Find the current weather anywhere.</p>
+            <p>Explore the weather around the world.</p>
         </header>
 
-        <form method="GET" action="{% url 'home' %}">
+        <form method="GET" action="{% url 'home' %}" class="search-form">
+
             <input
                 type="text"
                 name="city"
-                aria-label="City name"
                 placeholder="Enter a city..."
                 value="{{ request.GET.city|default:'' }}"
+                aria-label="City"
                 required
             >
+
             <button type="submit">Search</button>
+
         </form>
 
         {% if error %}
-            <div class="error-card" role="alert">
+            <div class="error-message" role="alert">
                 {{ error }}
             </div>
         {% endif %}
 
         {% if weather %}
+
             <section class="weather-card">
-                <h2>{{ weather.city }}</h2>
-                <p class="country">{{ weather.country }}</p>
 
-                <div class="temperature-label">
-                    Current temperature
+                <div class="card-header">
+
+                    <div class="location">
+                        <h2>{{ weather.city }}</h2>
+                        <p>{{ weather.country }}</p>
+                    </div>
+
+                    <div class="current-date">
+                        <span>Today</span>
+                        {% if weather.today %}
+                            <p>{{ weather.today.day }}</p>
+                        {% endif %}
+                    </div>
+
                 </div>
 
-                <div class="temperature">
-                    {{ weather.temperature }}°<span>C</span>
+                <div class="current-weather">
+
+                    <p class="temperature-label">
+                        Current temperature
+                    </p>
+
+                    <div class="temperature">
+                        {{ weather.temperature_now|default_if_none:"—" }}°
+                        <span>C</span>
+                    </div>
+
+                    <p class="feels-like">
+                        Feels like {{ weather.feels_like|default_if_none:"—" }}°C
+                    </p>
+
+                    {% if weather.today %}
+
+                        <div class="temperature-range">
+
+                            <span>
+                                ↓ Min {{ weather.today.min|default_if_none:"—" }}°
+                            </span>
+
+                            <span>
+                                ↑ Max {{ weather.today.max|default_if_none:"—" }}°
+                            </span>
+
+                        </div>
+
+                    {% endif %}
+
                 </div>
 
-                <p class="feels-like">
-                    Feels like {{ weather.feels_like }}°C
-                </p>
+                <div class="weather-details">
+
+                    <div class="humidity">
+
+                        <svg class="weather-icon"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.5"
+                             aria-hidden="true">
+                            <path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0C19 10 12 2 12 2Z"/>
+                            <path d="M8 15a4 4 0 0 0 4 4"/>
+                        </svg>
+
+                        <p>Humidity</p>
+
+                        <strong>
+                            {{ weather.humidity|default_if_none:"—" }}%
+                        </strong>
+
+                    </div>
+
+                    <div class="rain">
+
+                        <svg class="weather-icon"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.5"
+                             stroke-linecap="round"
+                             aria-hidden="true">
+                            <path d="M5 15a4 4 0 1 1 0-8 7 7 0 0 1 13-1 4.5 4.5 0 0 1 1 9"/>
+                            <path d="m8 16-1 4m6-4-1 4m6-4-1 4"/>
+                        </svg>
+
+                        <p>Peak rain chance</p>
+
+                        <strong>
+                            {% if weather.today %}
+                                {{ weather.today.rain|default_if_none:"—" }}%
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </strong>
+
+                    </div>
+
+                </div>
+
             </section>
+
+            {% if weather.forecasts %}
+
+                <section class="forecast-section">
+
+                    <div class="forecast-header">
+                        <h2>4-day forecast</h2>
+                        <span>Daily outlook</span>
+                    </div>
+
+                    <div class="forecast-grid">
+
+                        {% for forecast in weather.forecasts %}
+
+                            <article class="forecast-card">
+
+                                <h3>{{ forecast.day }}</h3>
+
+                                <div class="forecast-temperatures">
+
+                                    <div>
+                                        <p>MAX</p>
+                                        <strong>
+                                            {{ forecast.max|default_if_none:"—" }}°
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <p>MIN</p>
+                                        <span>
+                                            {{ forecast.min|default_if_none:"—" }}°
+                                        </span>
+                                    </div>
+
+                                </div>
+
+                                <div class="forecast-rain">
+
+                                    <svg class="weather-icon"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.5"
+                                         stroke-linecap="round"
+                                         aria-hidden="true">
+                                        <path d="M5 15a4 4 0 1 1 0-8 7 7 0 0 1 13-1 4.5 4.5 0 0 1 1 9"/>
+                                        <path d="m8 16-1 4m6-4-1 4m6-4-1 4"/>
+                                    </svg>
+
+                                    <span>
+                                        {{ forecast.rain|default_if_none:"—" }}%
+                                    </span>
+
+                                </div>
+
+                            </article>
+
+                        {% endfor %}
+
+                    </div>
+
+                    <p class="forecast-note">
+                        Rain chance represents the highest hourly
+                        precipitation probability for each day.
+                    </p>
+
+                </section>
+
+            {% else %}
+
+                <p class="forecast-note">
+                    Daily forecast is currently unavailable.
+                </p>
+
+            {% endif %}
+
         {% endif %}
 
-        <footer>
-            Weather data by
-            <a href="https://open-meteo.com/">Open-Meteo</a>
+        <footer class="app-footer">
+            Powered by
+            <a href="https://open-meteo.com/"
+               target="_blank"
+               rel="noopener noreferrer">
+                Open-Meteo
+            </a>
+            · WeatherApp
         </footer>
 
     </main>
+
 </body>
 </html>

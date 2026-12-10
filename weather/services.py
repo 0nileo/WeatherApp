@@ -36,49 +36,101 @@ def get_location(name):
 
 def get_weather(latitude, longitude):
 
-        weather_url = "https://api.open-meteo.com/v1/forecast"
+    weather_url = "https://api.open-meteo.com/v1/forecast"
 
-        weather_params = {
-            "longitude": longitude,
-            "latitude": latitude,
-            "current": "temperature_2m,apparent_temperature"
-        }
+    weather_params = {
+        "longitude": longitude,
+        "latitude": latitude,
+        "forecast_days": 5,
+        "timezone": "auto",
+        "daily": [
+            "temperature_2m_max",
+            "temperature_2m_min",
+            "precipitation_probability_max"
+        ],
+        "current": [
+            "temperature_2m",
+            "apparent_temperature",
+            "relative_humidity_2m"
+        ]
+    }
 
-        weather_response = requests.get(
-            weather_url, params=weather_params
-        )
+    weather_response = requests.get(
+        weather_url, params=weather_params
+    )
 
-        if weather_response.status_code == 200:
-            weather_data = weather_response.json()
-            weather_results = weather_data.get("current")
-            if weather_results:
-                temperature = {
-                    "temperature_data" : weather_results.get("temperature_2m"),
-                    "feels_like" : weather_results.get("apparent_temperature")           
+    if weather_response.status_code == 200:
+        weather_data = weather_response.json()
+
+        current_results = weather_data.get("current")
+        daily_results = weather_data.get("daily")
+
+        if current_results and daily_results:
+
+            weather_info = {
+                "temperature_now": current_results.get("temperature_2m"),
+                "feels_like": current_results.get("apparent_temperature"),
+                "humidity": current_results.get("relative_humidity_2m"),
+                "timezone": weather_data.get("timezone"),
+            }
+
+            forecasts = []
+
+            for day, max_temp, min_temp, rain in zip(
+                daily_results["time"], 
+                daily_results["temperature_2m_max"],
+                daily_results["temperature_2m_min"],
+                daily_results["precipitation_probability_max"]
+                ):
+
+                forecast = {
+                    "day": day,
+                    "max": max_temp,
+                    "min": min_temp,
+                    "rain": rain
                 }
-                return temperature
-            else:
-                print("Temperature for city not found")
-                return None
-        
+                forecasts.append(forecast)
+
+            weather_info["today"] = forecasts[0] if forecasts else None
+            weather_info["forecasts"] = forecasts[1:]
+
+            return weather_info
+
         else:
-            print("Weather API error:", weather_response.status_code)
+            print("Weather information not found")
             return None
+
+    else:
+        print("Weather API error:", weather_response.status_code)
+        return None
+
+    
 
 
 def get_city_weather(name):
     city = get_location(name)
+
     if not city:
-        return
+        return None
+
     latitude = city.get("latitude")
     longitude = city.get("longitude")
-    weather = get_weather(latitude,longitude)
+
+    weather = get_weather(latitude, longitude)
+
     if not weather:
-        return
+        return None
+
     city_weather = {
-        "city" : city.get("city"),
-        "country" : city.get("country"),
-        "temperature" : weather.get("temperature_data"),
-        "feels_like" : weather.get("feels_like"),
+        "city": city.get("city"),
+        "country": city.get("country"),
+        "temperature_now": weather.get("temperature_now"),
+        "feels_like": weather.get("feels_like"),
+        "humidity": weather.get("humidity"),
+        "timezone": weather.get("timezone"),
+        "today": weather.get("today"),
+        "forecasts": weather.get("forecasts")
     }
+
     return city_weather
+
