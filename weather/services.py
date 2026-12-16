@@ -1,4 +1,5 @@
 import requests
+from typing import TypeGuard
 
 def request_json(url, params):
     try:
@@ -18,7 +19,7 @@ def request_json(url, params):
         return None
 
     except requests.exceptions.JSONDecodeError as error:
-        print("Error decoding JSON:", error)
+        print("Error decoding JSON:", error)    
         return None
 
     if not isinstance(data, dict):
@@ -26,6 +27,10 @@ def request_json(url, params):
         return None
 
     return data
+
+def is_valid_number(value) -> TypeGuard[int | float]:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
 
 def get_location(name):
     
@@ -65,16 +70,12 @@ def get_location(name):
         "longitude" : location.get("longitude")
         }
 
-    if isinstance(location_data["latitude"], bool) or isinstance(location_data["longitude"], bool):
-        print("Invalid latitude or longitude format")
-        return None
-
-    if not isinstance(location_data["latitude"], (int, float)) or not isinstance(location_data["longitude"], (int, float)):
-        print("Invalid latitude or longitude format")
-        return None
-
     latitude = location_data["latitude"]
     longitude = location_data["longitude"]
+
+    if not is_valid_number(latitude) or not is_valid_number(longitude):
+        print("Invalid latitude or longitude format")
+        return None
 
     if not -90 <= latitude <= 90:
         print("latitude out of range")
@@ -128,15 +129,15 @@ def get_weather(latitude, longitude):
     current_humidity = current_results.get("relative_humidity_2m")
     timezone = weather_data.get("timezone", "")
 
-    if not isinstance(current_temperature, (int, float)) or isinstance(current_temperature, bool):
+    if not is_valid_number(current_temperature):
         print("Invalid temperature now format")
         return None
 
-    if not isinstance(current_feels_like, (int, float)) or isinstance(current_feels_like, bool):
+    if not is_valid_number(current_feels_like):
         print("Invalid feels like format")
         return None
     
-    if not isinstance(current_humidity, (int, float)) or isinstance(current_humidity, bool):
+    if not is_valid_number(current_humidity):
         print("Invalid humidity format")
         return None
 
@@ -172,20 +173,15 @@ def get_weather(latitude, longitude):
         print("Invalid daily time format")
         return None
     
-    if not all(isinstance(max_temp, (int, float)) 
-               and not isinstance(max_temp, bool)
-               for max_temp in daily_max_temp):
+    if not all(is_valid_number(max_temp) for max_temp in daily_max_temp):
         print("Invalid daily max temperature format")
         return None
 
-    if not all(isinstance(min_temp, (int, float)) 
-               and not isinstance(min_temp, bool)
-               for min_temp in daily_min_temp):
+    if not all(is_valid_number(min_temp) for min_temp in daily_min_temp):
         print("Invalid daily min temperature format")
         return None
 
-    if not all(isinstance(rain, (int, float)) 
-               and not isinstance(rain, bool)
+    if not all(is_valid_number(rain)
                and 0 <= rain <= 100
                for rain in daily_rain):
         print("Invalid daily rain format")
