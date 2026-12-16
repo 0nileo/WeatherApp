@@ -1,17 +1,6 @@
 import requests
-from pprint import pprint
 
-def get_location(name):
-    
-    url = "https://geocoding-api.open-meteo.com/v1/search"
-
-    params = {
-        "name": name,
-        "count": 1,
-        "language": "es",
-        "format": "json"
-    }
-
+def request_json(url, params):
     try:
         response = requests.get(url, params=params, timeout = 5)
         response.raise_for_status()
@@ -35,7 +24,25 @@ def get_location(name):
     if not isinstance(data, dict):
         print("Invalid response format")
         return None
+
+    return data
+
+def get_location(name):
     
+    url = "https://geocoding-api.open-meteo.com/v1/search"
+
+    params = {
+        "name": name,
+        "count": 1,
+        "language": "es",
+        "format": "json"
+    }
+
+    data = request_json(url, params)
+
+    if data is None:
+        return None
+
     results = data.get("results", [])
 
     if not isinstance(results, list):
@@ -100,32 +107,9 @@ def get_weather(latitude, longitude):
         ]
     }
 
-    try:
+    weather_data = request_json(weather_url, weather_params)
 
-        weather_response = requests.get(
-            weather_url, params=weather_params, timeout = 5
-        )
-        weather_response.raise_for_status()
-        weather_data = weather_response.json()
-
-    except requests.exceptions.Timeout as error:
-        print("Request timed out:", error)
-        return None
-
-    except requests.exceptions.ConnectionError as error:
-        print("Connection error:", error)
-        return None
-
-    except requests.exceptions.HTTPError as error:
-        print("HTTP error:", error)
-        return None
-
-    except requests.exceptions.JSONDecodeError as error:
-        print("Error decoding JSON:", error)
-        return None
-
-    if not isinstance(weather_data, dict):
-        print("Invalid response format")
+    if weather_data is None:
         return None
 
     current_results = weather_data.get("current", {})
@@ -257,4 +241,3 @@ def get_city_weather(name):
     }
 
     return city_weather
-
