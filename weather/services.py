@@ -1,5 +1,6 @@
 import requests
 from typing import TypeGuard
+from .exceptions import CityNotFoundError, WeatherAPIError, InvalidResponseError
 
 def request_json(url, params):
     try:
@@ -7,30 +8,24 @@ def request_json(url, params):
         response.raise_for_status()
         data = response.json()     
     except requests.exceptions.Timeout as error:
-        print("Request timed out:", error)
-        return None
+        raise WeatherAPIError("Request timed out") from error
 
     except requests.exceptions.ConnectionError as error:
-        print("Connection error:", error)
-        return None
+        raise WeatherAPIError("Connection error") from error
 
     except requests.exceptions.HTTPError as error:
-        print("HTTP error:",error)
-        return None
+        raise WeatherAPIError("HTTP error") from error
 
     except requests.exceptions.JSONDecodeError as error:
-        print("Error decoding JSON:", error)    
-        return None
+        raise InvalidResponseError("Error decoding JSON") from error    
 
     if not isinstance(data, dict):
-        print("Invalid response format")
-        return None
+        raise InvalidResponseError("Invalid response format")
 
     return data
 
 def is_valid_number(value) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
-
 
 def get_location(name):
     
@@ -45,24 +40,18 @@ def get_location(name):
 
     data = request_json(url, params)
 
-    if data is None:
-        return None
-
     results = data.get("results", [])
 
     if not isinstance(results, list):
-        print("Invalid results format")
-        return None  
+        raise InvalidResponseError("Invalid results format")
     
     if not results:
-        print("City not found")
-        return None  
+        raise CityNotFoundError("City not found")
     
     location = results[0]
     if not isinstance(location, dict):
-        print("Invalid location format")
-        return None
-    
+        raise InvalidResponseError("Invalid location format")
+
     location_data ={
         "city" : location.get("name"),
         "country" : location.get("country"),
@@ -74,15 +63,13 @@ def get_location(name):
     longitude = location_data["longitude"]
 
     if not is_valid_number(latitude) or not is_valid_number(longitude):
-        print("Invalid latitude or longitude format")
-        return None
+        raise InvalidResponseError("Invalid latitude or longitude format")
 
     if not -90 <= latitude <= 90:
-        print("latitude out of range")
-        return None
+        raise InvalidResponseError("latitude out of range")
+
     if not -180 <= longitude <= 180:
-        print("longitude out of range")
-        return None
+        raise InvalidResponseError("longitude out of range")
     
     return location_data
 
@@ -110,19 +97,14 @@ def get_weather(latitude, longitude):
 
     weather_data = request_json(weather_url, weather_params)
 
-    if weather_data is None:
-        return None
-
     current_results = weather_data.get("current", {})
     daily_results = weather_data.get("daily",  {})
 
     if not isinstance(current_results, dict) or not isinstance(daily_results, dict):
-        print("Invalid results format")
-        return None
+        raise InvalidResponseError("Invalid results format")
 
     if not current_results or not daily_results:
-        print("Weather information not found")
-        return None
+        raise InvalidResponseError("Weather information not found")
 
     current_temperature = current_results.get("temperature_2m")
     current_feels_like = current_results.get("apparent_temperature")
@@ -130,24 +112,19 @@ def get_weather(latitude, longitude):
     timezone = weather_data.get("timezone", "")
 
     if not is_valid_number(current_temperature):
-        print("Invalid temperature now format")
-        return None
+        raise InvalidResponseError("Invalid temperature now format")
 
     if not is_valid_number(current_feels_like):
-        print("Invalid feels like format")
-        return None
+        raise InvalidResponseError("Invalid feels like format")
     
     if not is_valid_number(current_humidity):
-        print("Invalid humidity format")
-        return None
+        raise InvalidResponseError("Invalid humidity format")
 
     if not 0 <= current_humidity <= 100:
-        print("Humidity out of range")
-        return None
+        raise InvalidResponseError("Humidity out of range")
 
     if not isinstance(timezone, str) or not timezone:
-        print("invalid timezone format")
-        return None
+        raise InvalidResponseError("invalid timezone format")
     
     weather_info = {
         "temperature_now": current_temperature,
@@ -162,34 +139,27 @@ def get_weather(latitude, longitude):
     daily_rain = daily_results.get("precipitation_probability_max", [])
 
     if not isinstance(daily_time, list) or not isinstance(daily_max_temp, list) or not isinstance(daily_min_temp, list) or not isinstance(daily_rain, list):
-        print("Invalid daily data format")
-        return None
+        raise InvalidResponseError("Invalid daily data format")
 
     if not daily_time or not daily_max_temp or not daily_min_temp or not daily_rain:
-        print("Daily data lists are empty")
-        return None
+        raise InvalidResponseError("Daily data lists are empty")
 
     if not all(isinstance(day, str) for day in daily_time):
-        print("Invalid daily time format")
-        return None
+        raise InvalidResponseError("Invalid daily time format")
     
     if not all(is_valid_number(max_temp) for max_temp in daily_max_temp):
-        print("Invalid daily max temperature format")
-        return None
+        raise InvalidResponseError("Invalid daily max temperature format")
 
     if not all(is_valid_number(min_temp) for min_temp in daily_min_temp):
-        print("Invalid daily min temperature format")
-        return None
+        raise InvalidResponseError("Invalid daily min temperature format")
 
     if not all(is_valid_number(rain)
                and 0 <= rain <= 100
                for rain in daily_rain):
-        print("Invalid daily rain format")
-        return None
+        raise InvalidResponseError("Invalid daily rain format")
 
     if not len(daily_time) == len(daily_max_temp) == len(daily_min_temp) == len(daily_rain):
-        print("Daily data lists are not of equal length")
-        return None
+        raise InvalidResponseError("Daily data lists are not of equal length")
     
     forecasts = []
 
@@ -214,16 +184,10 @@ def get_weather(latitude, longitude):
 def get_city_weather(name):
     city = get_location(name)
 
-    if not city:
-        return None
-
     latitude = city.get("latitude")
     longitude = city.get("longitude")
 
     weather = get_weather(latitude, longitude)
-
-    if not weather:
-        return None
 
     city_weather = {
         "city": city.get("city"),
