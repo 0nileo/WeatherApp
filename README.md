@@ -1,83 +1,245 @@
+
 # WeatherApp
 
-**Version 0.8 — Core features implemented**
+![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-6.x-092E20?logo=django&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-37%20passing-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.0.0-blue)
 
-WeatherApp is a personal backend development project built with Python and Django. It allows users to search for a city and retrieve weather information using the Open-Meteo APIs.
+A Django-based weather application that provides current weather conditions and daily forecasts using the Open-Meteo API.
 
-The goal is to gain practical experience consuming external REST APIs, processing JSON responses, designing reusable services, and integrating backend logic with a web interface. The project intentionally keeps its architecture simple and introduces design patterns only where they solve a concrete problem.
+WeatherApp was developed as a hands-on backend learning project, with a focus on software architecture, external API integration, data validation, error handling, automated testing, and maintainability.
 
-## Preview
+## Features
 
-<p align="center">
-  <img src="docs/weatherapp-preview.webp" alt="WeatherApp dashboard showing Buenos Aires, current weather and four-day forecast" width="650">
-</p>
+- Search for cities worldwide.
+- Current temperature and apparent temperature.
+- Relative humidity.
+- Daily minimum and maximum temperatures.
+- Daily maximum precipitation probability.
+- Multi-day weather forecast.
+- Web interface for weather searches.
+- JSON API endpoint.
+- Custom exception handling.
+- External API response validation.
+- Application logging.
+- Environment-based configuration.
+- Automated test suite.
 
-*Screenshot from a local development session.*
+## Tech Stack
 
-## Current features
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming language |
+| Django | Web framework |
+| Requests | External HTTP requests |
+| Open-Meteo | Geocoding and weather data |
+| python-dotenv | Environment variable management |
+| HTML / CSS | User interface |
+| unittest | Automated testing |
+| unittest.mock | Dependency mocking |
+| Git / GitHub | Version control |
 
-- City search and geographic coordinate lookup using the Open-Meteo Geocoding API.
-- Current temperature, apparent temperature and relative humidity.
-- Daily minimum and maximum temperatures for today and the next four days.
-- Peak hourly precipitation probability for each day.
-- Responsive dashboard with a current-weather card and four forecast cards.
-- Local dates and time zone for the searched city.
-- Django web interface with a city search form and server-side rendering.
-- JSON endpoint for programmatic access to weather information.
-- Basic input validation and HTTP error responses.
-- Reusable service layer with a facade that coordinates both external APIs.
+## Software Architecture
 
-## Technology stack
+WeatherApp follows a layered approach based on separation of concerns.
 
-- Python
-- Django
-- Requests
-- HTML, CSS and Django Template Language
-- Open-Meteo Geocoding and Weather Forecast APIs
-- Git and GitHub
+The application separates HTTP request handling, business logic, external API communication, and data validation.
 
-No external API key is required for the Open-Meteo public non-commercial API. Weather data is retrieved on demand; the application does not need to persist weather records in a database.
-
-## Architecture
+The Facade design pattern provides a simplified interface for accessing weather information without exposing the underlying service coordination to the views.
 
 ```mermaid
 flowchart TD
-    A[Browser or API client] --> B[Django URL routing]
-    B --> C[home_view]
-    B --> D[weather_view]
-    C --> E[get_city_weather - Facade]
-    D --> E
-    E --> F[get_location]
-    E --> G[get_weather]
-    F --> H[Geocoding API]
-    G --> I[Forecast API]
+    A[User / API Client] --> B[Django URL Router]
+    B --> C[Views]
+    C --> D["Facade: get_city_weather()"]
+    D --> E["get_location()"]
+    D --> F["get_weather()"]
+    E --> G["request_json()"]
+    F --> G
+    E --> H["Numeric Validation"]
+    F --> H
+    G --> I[Open-Meteo API]
+    C --> J[HTML / JSON Response]
+    C --> K[Application Logger]
 ```
 
-- **Service Layer:** keeps external API integration and application operations separate from HTTP views.
-- **Facade:** `get_city_weather()` exposes a single operation that coordinates location lookup and weather retrieval.
-- **Data Mapping:** `get_weather()` groups daily API arrays into dictionaries using `zip()` and separates today from future days using indexing and slicing.
-- **Thin Views:** views handle input validation and HTTP responses while delegating weather retrieval to services.
-- **Server-side rendering:** Django templates present the same service data as HTML, while the API endpoint returns JSON.
+### Architectural Principles
 
-## Project structure
+- **Separation of Concerns:** Each component has a defined responsibility.
+- **Service Layer:** Application logic is separated from Django views.
+- **Facade Pattern:** Provides a unified interface for weather information retrieval.
+- **DRY:** Reusable helpers reduce duplicated HTTP and validation logic.
+- **Guard Clauses:** Invalid conditions are handled early.
+- **Exception Propagation:** Technical failures are translated into application-specific exceptions.
+- **Testability:** Components can be tested independently using mocked dependencies.
+
+## Project Structure
 
 ```text
 WeatherApp/
-├── WeatherApp/       # Django project configuration
-├── weather/          # Weather application
-│   ├── services.py   # External API integration and facade
-│   ├── views.py      # HTTP views
-│   ├── urls.py       # Application routes
-│   ├── templates/    # Django templates
-│   └── static/       # Stylesheets and static assets
-├── docs/            # Dashboard screenshot
-├── README.md
+├── weather/
+│   ├── templates/
+│   │   └── weather/
+│   │       └── home.html
+│   ├── exceptions.py
+│   ├── services.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
 ├── manage.py
-├── main.py
-└── requirements.txt
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
 ```
 
-## Getting started
+Simplified structure showing the main application components.
+
+### Component Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| services.py | API integration, validation and application logic |
+| exceptions.py | Application-specific exceptions |
+| views.py | HTTP request handling and response generation |
+| urls.py | URL routing |
+| tests.py | Automated tests |
+| settings.py | Application configuration and logging |
+
+## External API Integration
+
+WeatherApp uses two Open-Meteo services:
+
+### Geocoding API
+
+Converts a city name into geographical coordinates.
+
+https://geocoding-api.open-meteo.com/v1/search
+
+### Forecast API
+
+Retrieves current weather conditions and daily forecasts based on geographical coordinates.
+
+https://api.open-meteo.com/v1/forecast
+
+Weather information is retrieved through a reusable HTTP request helper with timeout management, exception handling, and response validation.
+
+## API Documentation
+
+### Weather Endpoint
+
+```http
+GET /weather/?city=Buenos%20Aires
+```
+
+### Query Parameters
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| city | string | Yes | Name of the city to search |
+
+### Example Request
+
+```bash
+curl "http://127.0.0.1:8000/weather/?city=Buenos%20Aires"
+```
+
+### Response Data
+
+A successful response includes:
+
+- City and country.
+- Current temperature.
+- Apparent temperature.
+- Relative humidity.
+- Timezone.
+- Current-day weather information.
+- Upcoming daily forecasts.
+
+### HTTP Status Codes
+
+| Status | Description |
+|---|---|
+| 200 OK | Weather information retrieved successfully |
+| 400 Bad Request | Required city parameter is missing |
+| 404 Not Found | City could not be found |
+| 502 Bad Gateway | External API returned invalid data |
+| 503 Service Unavailable | External weather service is unavailable |
+
+## Error Handling
+
+WeatherApp implements a custom exception hierarchy to distinguish different application failures.
+
+```mermaid
+classDiagram
+    Exception <|-- WeatherAppError
+    WeatherAppError <|-- CityNotFoundError
+    WeatherAppError <|-- WeatherAPIError
+    WeatherAppError <|-- InvalidResponseError
+```
+
+| Exception | Responsibility |
+|---|---|
+| WeatherAppError | Base application exception |
+| CityNotFoundError | City lookup returned no results |
+| WeatherAPIError | HTTP, connection or timeout failure |
+| InvalidResponseError | Invalid JSON or unexpected response data |
+
+Exceptions are handled at the appropriate application layer and translated into meaningful HTTP responses or user-facing error messages.
+
+## Data Validation
+
+External API responses are validated before being processed.
+
+Validation includes:
+
+- Expected response structures.
+- Required weather information.
+- Numeric data types.
+- Boolean rejection in numeric fields.
+- Latitude and longitude ranges.
+- Humidity percentage ranges.
+- Precipitation probability ranges.
+- Forecast array lengths and consistency.
+
+This approach reduces the risk of unexpected external data causing application failures.
+
+## Logging
+
+WeatherApp uses Python's built-in logging module integrated with Django's logging configuration.
+
+Application logs include:
+
+- Successful weather searches.
+- Cities that could not be found.
+- External API failures.
+- Invalid response errors.
+- Exception tracebacks for technical failures.
+
+Example:
+
+```text
+2026-12-16 17:06:02 | INFO | weather.views | Retrieved Buenos Aires weather successfully
+```
+
+## Configuration and Security
+
+Sensitive configuration is managed through environment variables instead of hardcoded values.
+
+The application uses:
+
+- SECRET_KEY
+- DEBUG
+- ALLOWED_HOSTS
+
+The local `.env` file is excluded from version control.
+
+An `.env.example` file is provided as a configuration template.
+
+Debug mode is disabled by default when the DEBUG environment variable is not defined.
+
+## Installation
 
 ### 1. Clone the repository
 
@@ -86,123 +248,177 @@ git clone https://github.com/0nileo/WeatherApp.git
 cd WeatherApp
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create a virtual environment
 
-Windows (PowerShell):
+```bash
+python -m venv venv
+```
+
+### 3. Activate the virtual environment
+
+Windows PowerShell:
 
 ```powershell
-python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
 macOS / Linux:
 
 ```bash
-python3 -m venv venv
 source venv/bin/activate
 ```
 
-### 3. Install dependencies and initialize Django
-
-Use a Python version compatible with the dependencies in `requirements.txt`.
+### 4. Install dependencies
 
 ```bash
 python -m pip install -r requirements.txt
+```
+
+### 5. Configure environment variables
+
+Create a `.env` file in the project root using `.env.example` as a reference.
+
+Generate a new Django secret key:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Configure the `.env` file:
+
+```dotenv
+SECRET_KEY='your-generated-secret-key'
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+```
+
+Never commit the actual `.env` file to version control.
+
+### 6. Apply Django migrations
+
+```bash
 python manage.py migrate
+```
+
+### 7. Start the development server
+
+```bash
 python manage.py runserver
 ```
 
-### 4. Open the application
+Open the application at:
 
-Visit [http://127.0.0.1:8000/](http://127.0.0.1:8000/) and search for a city.
+http://127.0.0.1:8000/
 
-## API usage
+## Automated Testing
 
-**GET `/weather/?city=<city_name>`**
+WeatherApp includes 37 automated tests organized into seven test classes.
 
-Example:
+| Test Class | Tests |
+|---|---:|
+| NumericValidationTests | 8 |
+| RequestJsonTests | 6 |
+| LocationTests | 5 |
+| WeatherTests | 6 |
+| CityWeatherTests | 2 |
+| WeatherViewTests | 5 |
+| HomeViewTests | 5 |
+| **Total** | **37** |
 
-```bash
-curl "http://127.0.0.1:8000/weather/?city=Buenos%20Aires"
-```
+The test suite verifies:
 
-Example response (illustrative values; the response schema may evolve during development):
+- Numeric validation.
+- Successful HTTP requests.
+- Connection failures and timeouts.
+- Invalid JSON responses.
+- Geographical data validation.
+- Weather data validation.
+- Service coordination.
+- HTTP status codes.
+- HTML template rendering.
 
-```json
-{
-  "city": "Buenos Aires",
-  "country": "Argentina",
-  "temperature_now": 24.4,
-  "feels_like": 25.1,
-  "humidity": 57,
-  "timezone": "America/Argentina/Buenos_Aires",
-  "today": {"day": "2026-12-10", "max": 27.9, "min": 17.2, "rain": 100},
-  "forecasts": [
-    {"day": "2026-12-11", "max": 25.3, "min": 20.5, "rain": 37},
-    {"day": "2026-12-12", "max": 27.4, "min": 21.3, "rain": 10},
-    {"day": "2026-12-13", "max": 28.8, "min": 21.4, "rain": 19},
-    {"day": "2026-12-14", "max": 27.1, "min": 19.7, "rain": 60}
-  ]
-}
-```
+External dependencies are mocked to provide deterministic and repeatable tests without relying on an internet connection or the availability of Open-Meteo.
 
-Temperatures are in degrees Celsius. Humidity and `rain` are percentages; `rain` is the highest hourly precipitation probability for the day, not accumulated rainfall or the probability of any rain during the entire day.
+### Testing Tools and Techniques
 
-| Status | Meaning |
-| --- | --- |
-| 200 | Weather data retrieved successfully |
-| 400 | Missing or empty city parameter |
-| 503 | Weather data unavailable; currently also used for unsuccessful city lookups |
+- Django SimpleTestCase.
+- Python unittest.mock.
+- Mock and patch.
+- Return values and side effects.
+- Exception assertions.
+- Interaction verification.
+- Test fixtures.
+- Django Test Client.
+- Arrange, Act, Assert pattern.
 
-### Manual testing
-
-| Request | Expected result |
-| --- | --- |
-| `/` | Search form |
-| `/?city=Tokyo` | Weather information rendered as HTML |
-| `/weather/?city=Tokyo` | JSON response |
-| `/weather/` | HTTP 400 |
-| `/weather/?city=asdfghjkl` | Controlled error response |
-
-The service can also be tested independently using the Django shell:
+### Run the test suite
 
 ```bash
-python manage.py shell
+python manage.py test weather
 ```
 
-```python
-from weather.services import get_city_weather
-get_city_weather("Buenos Aires")
+For detailed output:
+
+```bash
+python manage.py test weather -v 2
 ```
 
-## Roadmap to v1.0
+### Verified Test Results
 
-- [x] Integrate geocoding and weather forecast APIs.
-- [x] Implement reusable service functions and a facade.
-- [x] Create a JSON endpoint and web interface.
-- [x] Add basic input validation and error responses.
-- [x] Add relative humidity and daily peak precipitation probability.
-- [x] Display today's minimum and maximum temperatures.
-- [x] Display a forecast for the next four days.
-- [x] Implement forecast cards and responsive CSS.
-- [ ] Verify mobile layout and error states after the latest changes.
-- [ ] Add HTTP timeouts and exception handling.
-- [ ] Improve error classification and logging.
-- [ ] Move sensitive configuration to environment variables and review production settings.
-- [ ] Add automated tests for services and views.
-- [ ] Finalize documentation and release v1.0.
+```text
+Found 37 test(s).
+System check identified no issues (0 silenced).
 
-Authentication, saved cities, interactive maps, notifications and hourly charts are outside the scope of v1.0.
+----------------------------------------------------------------------
+Ran 37 tests in 0.184s
 
-## Development status
+OK
+```
 
-Core features have been implemented and the service integration and desktop dashboard have been manually verified locally. The updated JSON endpoint and mobile layout still need regression checks. This is an educational project under active development, intended for local use. The current configuration is not production-ready. Before deployment, secret management, debug settings, allowed hosts and external API failure handling must be reviewed.
+Execution time may vary depending on the environment.
 
-## References and data attribution
+## Learning Objectives
+
+This project was developed to strengthen practical backend development and software engineering skills, including:
+
+- Python programming.
+- Django application development.
+- REST-oriented API development.
+- External API consumption.
+- HTTP request and response handling.
+- Software architecture and design patterns.
+- Data validation.
+- Exception handling.
+- Application logging.
+- Automated testing and mocking.
+- Environment variable management.
+- Version control with Git and GitHub.
+- Technical documentation.
+
+## AI-Assisted Development
+
+WeatherApp was developed as a hands-on learning project with the assistance of ChatGPT as a learning and development tool.
+
+AI assistance was used to explore technical concepts, discuss architectural decisions, review code, investigate errors, support implementation, and improve development practices.
+
+The development process focused on understanding the underlying logic, evaluating implementation decisions, and validating application behavior rather than memorizing syntax.
+
+## Project Status
+
+**Version 1.0.0 — Completed**
+
+The initial project scope has been completed, including the core weather functionality, service architecture, error handling, logging, environment-based configuration, and automated testing.
+
+This is a learning and portfolio project rather than a production deployment.
+
+## Author
+
+**Marcelo Juarez**
+
+Systems Analysis Student | Backend Development
+
+GitHub: https://github.com/0nileo
+
+## Acknowledgements
 
 Weather data provided by [Open-Meteo](https://open-meteo.com/).
-
-- [Geocoding API documentation](https://open-meteo.com/en/docs/geocoding-api)
-- [Weather Forecast API documentation](https://open-meteo.com/en/docs)
-- [Django documentation](https://docs.djangoproject.com/)
-
